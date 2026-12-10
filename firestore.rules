@@ -1,10 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
+    function signedIn() { return request.auth != null && request.auth.token.email is string; }
     function owner() { return signedIn() && request.auth.token.email == 'solarjameson@gmail.com'; }
     function team() { return owner() || (signedIn() && exists(/databases/$(database)/documents/allowedEmails/$(request.auth.token.email))); }
-    match /routeStops/{stopId} { allow read, write: if team(); }
-    match /allowedEmails/{email} { allow read: if team(); allow create, update, delete: if owner(); }
+    function validStop() {
+      return request.resource.data.keys().hasOnly(['address','recordKey','home','interest','proposal','follow','renter','note','updatedByUid','updatedByName','updatedByEmail','updatedAt'])
+        && request.resource.data.address is string && request.resource.data.address.size() <= 250
+        && (!('recordKey' in request.resource.data) || (request.resource.data.recordKey is string && request.resource.data.recordKey.size() <= 250))
+        && request.resource.data.home is bool && request.resource.data.interest is bool
+        && request.resource.data.proposal is bool && request.resource.data.follow is bool && request.resource.data.renter is bool
+        && request.resource.data.note is string && request.resource.data.note.size() <= 10000
+        && request.resource.data.updatedByUid == request.auth.uid
+        && request.resource.data.updatedByEmail == request.auth.token.email
+        && request.resource.data.updatedByName is string && request.resource.data.updatedByName.size() <= 150;
+    }
+    match /routeStops/{stopId} {
+      allow read: if team();
+      allow create, update: if team() && validStop();
+      allow delete: if owner();
+    }
+    match /allowedEmails/{email} {
+      allow read: if owner();
+      allow create, update: if owner()
+        && request.resource.data.keys().hasOnly(['email','addedBy','addedAt'])
+        && request.resource.data.email == email
+        && request.resource.data.addedBy == request.auth.token.email;
+      allow delete: if owner();
+    }
+    match /{document=**} { allow read, write: if false; }
   }
 }

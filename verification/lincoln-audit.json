@@ -1,0 +1,168 @@
+{
+  "windowStart": "2025-12-10",
+  "windowEnd": "2026-12-09",
+  "salesSource": "MetroList via OwnPlacer and individually checked supplemental MLSListings and public-record events; not full recorder verification",
+  "sourceURLs": [
+    "https://services9.arcgis.com/NENkjkswKTzMfG3A/arcgis/rest/services/County_Parcels_-_Public_View/FeatureServer/0",
+    "https://services6.arcgis.com/ojAwglArv2d3JM03/arcgis/rest/services/CityLimit_SOI_July2020/FeatureServer/0",
+    "https://services3.arcgis.com/uknczv4rpevve42E/ArcGIS/rest/services/California_Cities_and_Identifiers_Blue_Version_view/FeatureServer/2",
+    "https://aca-prod.accela.com/LINCOLNCA/Cap/CapHome.aspx?module=Building&TabName=Home",
+    "https://www.ownplacer.com/lincoln-ca-homes-sold-recently.php"
+  ],
+  "parcelsQueried": 28645,
+  "salesCandidates": 978,
+  "included": 882,
+  "candidateIssues": {
+    "Outside Lincoln jurisdiction (County GIS)": 41,
+    "County land use not qualifying single-family/halfplex": 23,
+    "No unique official parcel match": 20,
+    "Listing subtype not eligible": 4,
+    "Repeat parcel/duplicate sale listing": 8
+  },
+  "sourceDateSpan": [
+    "2025-12-10",
+    "2026-12-07"
+  ],
+  "monthCounts": {
+    "2025-12": 43,
+    "2026-01": 53,
+    "2026-02": 54,
+    "2026-03": 73,
+    "2026-04": 95,
+    "2026-05": 92,
+    "2026-06": 89,
+    "2026-07": 95,
+    "2026-08": 74,
+    "2026-09": 80,
+    "2026-10": 61,
+    "2026-11": 60,
+    "2026-12": 13
+  },
+  "permitCounts": {
+    "review": 848,
+    "found": 34
+  },
+  "permitRecordsInput": 953,
+  "yearBuiltKnown": 38,
+  "livingSqFtKnown": 882,
+  "verifiedClosePriceKnown": 38,
+  "salesDetailAudit": 38,
+  "secondSourceDetailChecks": 6,
+  "permitCoverage": "Lincoln’s public Building portal returned 1,272 distinct records using the Solar Residential Streamlined filter; 952 described affirmative PV work with an issued or finaled status. Fully paginated search periods: 2024-07-01 through 2026-12-09. Plus 1 exact-address match from a general residential permit explicitly including PV. Other permit types, older history and any partially read windows may be missing. Unmatched homes stay Needs review.",
+  "permitSearchWindowsFullyPaginated": [
+    [
+      "2024-07-01",
+      "2026-12-09"
+    ]
+  ],
+  "permitCompletedBatches": [
+    [
+      "2024-07-01",
+      "2024-09-04",
+      3
+    ],
+    [
+      "2024-09-05",
+      "2024-10-07",
+      24
+    ],
+    [
+      "2024-10-08",
+      "2024-11-09",
+      79
+    ],
+    [
+      "2024-11-10",
+      "2025-01-14",
+      95
+    ],
+    [
+      "2025-01-15",
+      "2025-02-16",
+      57
+    ],
+    [
+      "2025-02-17",
+      "2025-03-21",
+      56
+    ],
+    [
+      "2025-03-22",
+      "2025-05-26",
+      89
+    ],
+    [
+      "2025-05-27",
+      "2025-06-28",
+      62
+    ],
+    [
+      "2025-06-29",
+      "2025-07-31",
+      67
+    ],
+    [
+      "2025-08-01",
+      "2025-09-02",
+      70
+    ],
+    [
+      "2025-09-03",
+      "2025-10-05",
+      77
+    ],
+    [
+      "2025-10-06",
+      "2025-11-07",
+      89
+    ],
+    [
+      "2025-11-08",
+      "2025-12-09",
+      53
+    ],
+    [
+      "2025-12-10",
+      "2026-01-15",
+      55
+    ],
+    [
+      "2026-01-16",
+      "2026-02-21",
+      59
+    ],
+    [
+      "2026-02-22",
+      "2026-03-30",
+      60
+    ],
+    [
+      "2026-03-31",
+      "2026-05-06",
+      44
+    ],
+    [
+      "2026-05-07",
+      "2026-07-19",
+      82
+    ],
+    [
+      "2026-07-20",
+      "2026-09-30",
+      85
+    ],
+    [
+      "2026-10-01",
+      "2026-12-09",
+      66
+    ]
+  ],
+  "permitRawLines": 1272,
+  "allDistinctPortalRecords": 1272,
+  "permitRecordsRejected": {
+    "No affirmative PV work / battery only / excluded wording": 183,
+    "Not issued or finaled": 130,
+    "Incomplete Lincoln situs": 7
+  },
+  "salesCrossSourceCoverageNote": "A sample of 38 closed-detail listings corroborated dates and addresses; six detail pages checked against another publisher. Four additional sale records and a correction to the 835 Azalea close date are subject to county parcel and city boundary checks. 1149 Harrison was held because its closing date was not independently corroborated."
+}
