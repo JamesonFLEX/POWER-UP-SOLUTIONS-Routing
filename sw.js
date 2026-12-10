@@ -1,4 +1,4 @@
-const CACHE='power-up-routing-v18-1';
+const CACHE='power-up-routing-v18-2';
 const CORE=['./','./index.html?v=18','./manifest.webmanifest','./app-preview.png','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./solar-insights.json','./lincoln-data.js','./lincoln-routing.js','./privacy.html','./terms.html'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(CORE)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('power-up-routing-')&&key!==CACHE).map(key=>caches.delete(key)))).then(()=>self.clients.claim())));
