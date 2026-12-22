@@ -119,7 +119,7 @@
     }
     function body() {
       if (state === 'loading' || state === 'off') return '<p class="crm-empty">Loading your leads…</p>';
-      if (state === 'denied') return '<p class="crm-empty">This Google account isn\'t approved for the CRM. Ask the owner to add your email.</p>';
+      if (state === 'denied') return isOwner() ? '<p class="crm-empty">Firebase is blocking the CRM. Publish the updated Firestore rules, then reopen the CRM.</p>' : '<p class="crm-empty">This Google account isn\'t approved for the CRM. Ask the owner to add your email.</p>';
       if (state === 'error') return '<p class="crm-empty">The CRM didn\'t load. Check your connection and reopen it.</p>';
       const all = list();
       if (tab === 'pipeline') return STAGES.map(s => group(s, all.filter(l => l.stage === s), {}, s === 'Sold' ? 'Sold deals move to Projects.' : '')).join('');
