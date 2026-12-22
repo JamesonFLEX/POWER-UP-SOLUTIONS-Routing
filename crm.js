@@ -15,7 +15,10 @@
     ['Knocked, no answer', null], ['Talked to homeowner', null], ['Callback set', 'Follow-up'],
     ['Appointment set', 'Appointment set'], ['Proposal sent', 'Proposal sent'], ['Not interested', 'Lost']
   ];
-  const TABS = [['pipeline', 'Pipeline'], ['followups', 'Follow-ups'], ['projects', 'Projects'], ['all', 'All leads']];
+  const TABS = [['pipeline', 'Pipeline', 'tab-pipeline'], ['followups', 'Follow-ups', 'tab-follow'], ['projects', 'Projects', 'phase-install'], ['all', 'All leads', 'tab-all']];
+  const STAGE_ART = { 'New lead': 'stage-new', 'Follow-up': 'stage-follow', 'Appointment set': 'stage-appt', 'Proposal sent': 'stage-proposal', Sold: 'stage-sold', Lost: 'stage-lost' };
+  const PHASE_ART = ['phase-contract', 'phase-precon', 'phase-install', 'phase-close'];
+  const NOART = { art: () => '', icon: () => '', sprite: '', hero: '' };
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => n == null || n === '' || isNaN(+n) ? '' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(+n);
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -27,7 +30,9 @@
   function create(deps) {
     const { db, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp, owner, getUser, onChange } = deps;
     const track = (name, params) => { try { deps.track && deps.track(name, params); } catch (e) { /* analytics never blocks work */ } };
-    let leads = new Map(), byRecord = new Map(), unsub = null, state = 'off', tab = 'pipeline', query = '', root = null, editing = null;
+    const A = globalThis.PowerUpCRMArt || NOART;
+    const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let leads = new Map(), byRecord = new Map(), unsub = null, state = 'off', tab = 'pipeline', query = '', root = null, editing = null, enter = true, fx = null;
 
     function index() {
       byRecord = new Map();
@@ -69,11 +74,15 @@
         root.addEventListener('submit', onSubmit);
         document.body.appendChild(root);
         document.body.classList.add('crm-open');
+        fx = effects(root);
       }
+      enter = true;
       paint();
+      enter = false;
     }
     function close() {
       editing = null;
+      if (fx) { fx(); fx = null; }
       if (root) { root.remove(); root = null; document.body.classList.remove('crm-open'); }
     }
     function openForStop(stop) {
@@ -105,37 +114,37 @@
     function card(l, opts = {}) {
       const f = followInfo(l), i = STAGES.indexOf(l.stage);
       const meta = [l.city && `${l.city}${l.zip ? ' ' + l.zip : ''}`, money(l.value), l.systemKw ? `${l.systemKw} kW` : ''].filter(Boolean).join(' • ');
-      return `<article class="crm-card"><button type="button" class="crm-card-main" data-act="edit" data-id="${h(l.id)}"><span class="crm-card-name">${h(l.name || l.address || 'Unnamed lead')}</span>${l.name && l.address ? `<span class="crm-card-addr">${h(l.address)}</span>` : ''}${meta ? `<span class="crm-card-meta crm-num">${h(meta)}</span>` : ''}</button>`
+      return `<article class="crm-card crm-tilt"><button type="button" class="crm-card-main" data-act="edit" data-id="${h(l.id)}">${A.art(opts.project ? PHASE_ART[Math.max(0, PHASES.findIndex(p => p[1].includes(l.projectStage || 'Contract')))] : STAGE_ART[l.stage], 'crm-art-sm')}<span class="crm-card-text"><span class="crm-card-name">${h(l.name || l.address || 'Unnamed lead')}</span>${l.name && l.address ? `<span class="crm-card-addr">${h(l.address)}</span>` : ''}${meta ? `<span class="crm-card-meta crm-num">${h(meta)}</span>` : ''}</span></button>`
         + `<div class="crm-card-row">${opts.project ? `<span class="crm-chip">${h(l.projectStage || 'Contract')}</span>` : OPEN.includes(l.stage) ? `<span class="crm-due ${f.cls}">${h(f.text)}</span>` : `<span class="crm-chip">${h(l.stage)}</span>`}`
-        + `${l.phone ? `<a class="crm-btn crm-btn-ghost" href="${h(telHref(l.phone))}" data-act="call" data-id="${h(l.id)}">Call</a>` : ''}`
+        + `${l.phone ? `<a class="crm-btn crm-btn-ghost" href="${h(telHref(l.phone))}" data-act="call" data-id="${h(l.id)}">${A.icon('phone')}Call</a>` : ''}`
         + (opts.project
-          ? `<button type="button" class="crm-btn crm-btn-ghost" data-act="pback" data-id="${h(l.id)}" aria-label="Back one step">‹</button><button type="button" class="crm-btn" data-act="pnext" data-id="${h(l.id)}" aria-label="Next step">›</button>`
-          : (i > 0 && i < 5 ? `<button type="button" class="crm-btn crm-btn-ghost" data-act="back" data-id="${h(l.id)}" aria-label="Back one stage">‹</button>` : '')
-            + (i >= 0 && i < 4 ? `<button type="button" class="crm-btn" data-act="next" data-id="${h(l.id)}" aria-label="Next stage">›</button>` : ''))
+          ? `<button type="button" class="crm-btn crm-btn-ghost" data-act="pback" data-id="${h(l.id)}" aria-label="Back one step">${A.icon('left') || '‹'}</button><button type="button" class="crm-btn" data-act="pnext" data-id="${h(l.id)}" aria-label="Next step">${A.icon('right') || '›'}</button>`
+          : (i > 0 && i < 5 ? `<button type="button" class="crm-btn crm-btn-ghost" data-act="back" data-id="${h(l.id)}" aria-label="Back one stage">${A.icon('left') || '‹'}</button>` : '')
+            + (i >= 0 && i < 4 ? `<button type="button" class="crm-btn" data-act="next" data-id="${h(l.id)}" aria-label="Next stage">${A.icon('right') || '›'}</button>` : ''))
         + `</div></article>`;
     }
-    function group(title, items, opts, note) {
-      return `<section class="crm-group"><h3><span>${h(title)}</span><span class="crm-count crm-num">${items.length}</span></h3>${note ? `<p class="crm-note">${h(note)}</p>` : ''}${items.length ? items.map(l => card(l, opts)).join('') : '<p class="crm-empty">Nothing here yet.</p>'}</section>`;
+    function group(title, items, opts, note, artName) {
+      return `<section class="crm-group"><h3 class="crm-gh">${A.art(artName)}<span class="crm-gt">${h(title)}</span><span class="crm-count crm-num">${items.length}</span></h3>${note ? `<p class="crm-note">${h(note)}</p>` : ''}${items.length ? items.map(l => card(l, opts)).join('') : '<p class="crm-empty">Nothing here yet.</p>'}</section>`;
     }
     function body() {
       if (state === 'loading' || state === 'off') return '<p class="crm-empty">Loading your leads…</p>';
       if (state === 'denied') return isOwner() ? '<p class="crm-empty">Firebase is blocking the CRM. Publish the updated Firestore rules, then reopen the CRM.</p>' : '<p class="crm-empty">This Google account isn\'t approved for the CRM. Ask the owner to add your email.</p>';
       if (state === 'error') return '<p class="crm-empty">The CRM didn\'t load. Check your connection and reopen it.</p>';
       const all = list();
-      if (tab === 'pipeline') return STAGES.map(s => group(s, all.filter(l => l.stage === s), {}, s === 'Sold' ? 'Sold deals move to Projects.' : '')).join('');
+      if (tab === 'pipeline') return STAGES.map(s => group(s, all.filter(l => l.stage === s), {}, s === 'Sold' ? 'Sold deals move to Projects.' : '', STAGE_ART[s])).join('');
       if (tab === 'followups') {
         const open = all.filter(l => OPEN.includes(l.stage)), t = today();
         const late = open.filter(l => l.nextFollowUp && l.nextFollowUp < t).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp));
         const now = open.filter(l => l.nextFollowUp === t);
         const soon = open.filter(l => l.nextFollowUp > t && dayDiff(l.nextFollowUp, t) <= 7).sort((a, b) => a.nextFollowUp.localeCompare(b.nextFollowUp));
         const none = open.filter(l => !l.nextFollowUp);
-        return group('Overdue', late, {}, late.length ? 'Reach these homeowners first.' : '') + group('Due today', now) + group('Next 7 days', soon) + group('No follow-up date', none, {}, none.length ? 'Set a date so nobody slips.' : '');
+        return group('Overdue', late, {}, late.length ? 'Reach these homeowners first.' : '', 'due-late') + group('Due today', now, {}, '', 'due-today') + group('Next 7 days', soon, {}, '', 'due-week') + group('No follow-up date', none, {}, none.length ? 'Set a date so nobody slips.' : '', 'due-none');
       }
       if (tab === 'projects') {
         const sold = all.filter(l => l.stage === 'Sold');
-        return PHASES.map(([phase, steps]) => group(phase, sold.filter(l => steps.includes(l.projectStage || 'Contract')), { project: true })).join('');
+        return PHASES.map(([phase, steps], i) => group(phase, sold.filter(l => steps.includes(l.projectStage || 'Contract')), { project: true }, '', PHASE_ART[i])).join('');
       }
-      return group('All leads', all);
+      return group('All leads', all, {}, '', 'tab-all');
     }
     function form(l) {
       const opt = (list, v) => list.map(x => `<option ${x === v ? 'selected' : ''}>${h(x)}</option>`).join('');
@@ -165,20 +174,63 @@
     }
     function refresh() {
       // Update the lists without redrawing an open lead form, so typing is never lost.
-      const b = root?.querySelector('.crm-body'); if (b) b.innerHTML = body();
+      const b = root?.querySelector('.crm-body'); if (b) { b.classList.remove('crm-enter'); b.innerHTML = body(); }
     }
     function paint() {
       if (!root) return;
       const total = state === 'ready' ? leads.size : 0, t = today();
       const late = state === 'ready' ? [...leads.values()].filter(l => OPEN.includes(l.stage) && l.nextFollowUp && l.nextFollowUp < t).length : 0;
-      root.innerHTML = `<div class="crm-top"><div class="crm-brand"><img src="logo-192.webp" width="40" height="40" alt=""><div><div class="crm-title">POWER UP CRM</div><div class="crm-sub">Vault pipeline for the field team</div></div></div><button type="button" class="crm-x crm-x-dark" data-act="close" aria-label="Close CRM">×</button></div>
-        <div class="crm-wave" aria-hidden="true"></div>
-        <div class="crm-bar"><input class="crm-search" type="search" placeholder="Search name, address, phone" value="${h(query)}" aria-label="Search leads"><button type="button" class="crm-btn crm-btn-primary" data-act="new">New lead</button></div>
-        ${late ? `<p class="crm-alert"><b class="crm-num">${late}</b> follow-up${late === 1 ? ' is' : 's are'} overdue. Call ${late === 1 ? 'that homeowner' : 'those homeowners'} today.</p>` : ''}
-        <nav class="crm-tabs" aria-label="CRM views">${TABS.map(([k, l]) => `<button type="button" class="crm-tab ${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-pressed="${tab === k}">${l}</button>`).join('')}</nav>
-        <div class="crm-body" aria-live="polite">${body()}</div>
+      root.innerHTML = `${A.sprite}<header class="crm-hero"><div class="crm-hero-bg">${A.hero}</div><div class="crm-hero-row"><div class="crm-brand"><img src="logo-192.webp" width="44" height="44" alt=""><div><div class="crm-title">POWER UP CRM</div><div class="crm-sub">Vault pipeline for the field team</div></div></div><button type="button" class="crm-x crm-x-dark" data-act="close" aria-label="Close CRM">${A.icon('close') || '×'}</button></div></header>
+        <div class="crm-dock"><div class="crm-bar"><label class="crm-searchwrap">${A.icon('search')}<input class="crm-search" type="search" placeholder="Search name, address, phone" value="${h(query)}" aria-label="Search leads"></label><button type="button" class="crm-btn crm-btn-primary" data-act="new">${A.icon('plus')}New lead</button></div>
+        <nav class="crm-tabs" aria-label="CRM views">${TABS.map(([k, l, a]) => `<button type="button" class="crm-tab crm-tilt ${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-pressed="${tab === k}">${A.art(a, 'crm-art-tab')}<span class="crm-tab-label">${l}</span></button>`).join('')}</nav></div>
+        ${late ? `<p class="crm-alert">${A.art('due-late', 'crm-art-sm')}<span><b class="crm-num">${late}</b> follow-up${late === 1 ? ' is' : 's are'} overdue. Call ${late === 1 ? 'that homeowner' : 'those homeowners'} today.</span></p>` : ''}
+        <div class="crm-body${enter && !reduced() ? ' crm-enter' : ''}" aria-live="polite">${body()}</div>
         <p class="crm-foot crm-num">${total} lead${total === 1 ? '' : 's'} • Only approved team members can see this list.</p>
         ${editing ? form(editing) : ''}`;
+      const b = root.querySelector('.crm-enter');
+      if (b) setTimeout(() => b.classList.remove('crm-enter'), 900);
+    }
+
+    // ---------- 3D: tilt toward the finger or pointer, parallax hero on scroll and phone tilt ----------
+    function effects(el) {
+      if (reduced() || typeof requestAnimationFrame !== 'function') return () => {};
+      let raf = 0, sy = 0, gx = 0, gy = 0, tiltEl = null, px = 0, py = 0;
+      const flush = () => {
+        raf = 0;
+        el.style.setProperty('--sy', String(Math.round(sy)));
+        el.style.setProperty('--gx', gx.toFixed(2)); el.style.setProperty('--gy', gy.toFixed(2));
+        if (tiltEl && tiltEl.isConnected) {
+          const r = tiltEl.getBoundingClientRect(), x = Math.min(1, Math.max(0, (px - r.left) / r.width)), y = Math.min(1, Math.max(0, (py - r.top) / r.height));
+          const deep = tiltEl.classList.contains('crm-tab') ? 10 : 6;
+          tiltEl.style.setProperty('--rx', ((0.5 - y) * deep).toFixed(2) + 'deg'); tiltEl.style.setProperty('--ry', ((x - 0.5) * deep * 1.3).toFixed(2) + 'deg');
+          tiltEl.style.setProperty('--mx', (x * 100).toFixed(1) + '%'); tiltEl.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+        }
+      };
+      const ask = () => { if (!raf) raf = requestAnimationFrame(flush); };
+      const reset = n => { if (!n) return; n.style.removeProperty('--rx'); n.style.removeProperty('--ry'); n.classList.remove('crm-lit'); };
+      const onScroll = () => { sy = el.scrollTop; ask(); };
+      const onMove = e => {
+        const n = e.target.closest && e.target.closest('.crm-tilt');
+        if (n !== tiltEl) { reset(tiltEl); tiltEl = n; if (n) n.classList.add('crm-lit'); }
+        if (!n) return; px = e.clientX; py = e.clientY; ask();
+      };
+      const onDown = e => { if (e.pointerType === 'mouse') return; onMove(e); };
+      const onUp = e => { if (e.pointerType === 'mouse') return; const n = tiltEl; tiltEl = null; setTimeout(() => reset(n), 120); };
+      const onLeave = () => { reset(tiltEl); tiltEl = null; };
+      // Phone tilt moves the hero layers. iPhones need a permission prompt for this, so they simply get scroll parallax.
+      const needsPrompt = typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function';
+      const onTurn = e => { if (e.gamma == null) return; gx = Math.max(-1, Math.min(1, e.gamma / 30)); gy = Math.max(-1, Math.min(1, ((e.beta || 45) - 45) / 30)); ask(); };
+      el.addEventListener('scroll', onScroll, { passive: true });
+      el.addEventListener('pointermove', onMove, { passive: true });
+      el.addEventListener('pointerdown', onDown, { passive: true });
+      el.addEventListener('pointerup', onUp, { passive: true });
+      el.addEventListener('pointercancel', onUp, { passive: true });
+      el.addEventListener('pointerleave', onLeave, { passive: true });
+      if (!needsPrompt && typeof addEventListener === 'function') addEventListener('deviceorientation', onTurn, { passive: true });
+      return () => {
+        if (raf) cancelAnimationFrame(raf);
+        if (!needsPrompt && typeof removeEventListener === 'function') removeEventListener('deviceorientation', onTurn);
+      };
     }
 
     // ---------- actions ----------
@@ -254,7 +306,7 @@
       const el = ev.target.closest('[data-act]'); if (!el || !root.contains(el)) return;
       const act = el.dataset.act, id = el.dataset.id;
       if (act === 'close') return close();
-      if (act === 'tab') { tab = el.dataset.tab; return paint(); }
+      if (act === 'tab') { tab = el.dataset.tab; enter = true; paint(); enter = false; return; }
       if (act === 'new') { editing = blank(); return paint(); }
       if (act === 'edit') { const l = leads.get(id); if (l) { editing = { ...l }; paint(); } return; }
       if (act === 'cancel') { editing = null; return paint(); }
