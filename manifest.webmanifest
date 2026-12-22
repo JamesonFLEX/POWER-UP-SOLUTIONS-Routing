@@ -1,0 +1,75 @@
+{
+  "name": "Power Up Solutions Routing App v18",
+  "short_name": "Power Up Routes",
+  "description": "Team routing for Rocklin, Stockton, and Lincoln, with sourced sales and solar permit screening.",
+  "id": "./",
+  "start_url": "./index.html?v=18",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#050505",
+  "theme_color": "#050505",
+  "orientation": "portrait-primary",
+  "categories": [
+    "business",
+    "productivity",
+    "navigation"
+  ],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Rocklin Routes",
+      "short_name": "Rocklin",
+      "url": "./index.html?v=18&market=rocklin",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Stockton Routes",
+      "short_name": "Stockton",
+      "url": "./index.html?v=18&market=stockton",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Lincoln Routes",
+      "short_name": "Lincoln",
+      "url": "./index.html?v=18&market=lincoln",
+      "icons": [
+        {
+          "src": "./icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    }
+  ]
+}

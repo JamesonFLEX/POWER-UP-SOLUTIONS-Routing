@@ -1,0 +1,16 @@
+PAUSED (V18.5): the weekly job was removed because it read addresses from the public page and published its results. Rebuild it to read Firestore with a server key and keep its output private before turning it back on.
+
+POWER UP SOLUTIONS ROUTING APP V17 - OPTIONAL GOOGLE SOLAR SETUP
+
+The app works without Google Solar data. Building Insights can add roof potential and panel-capacity details.
+
+1. In Google Cloud, enable billing for the project and enable only the Solar API.
+2. Create an API key restricted to the Solar API.
+3. In GitHub open Settings > Secrets and variables > Actions.
+4. Create a repository secret named GOOGLE_SOLAR_API_KEY.
+5. In Actions, run Refresh Google Solar Insights once with shard all.
+6. Set a daily Solar API quota and billing alerts before leaving the workflow enabled.
+
+The workflow is stored at .github/workflows/refresh-google-solar.yml and runs each Monday. It refreshes one quarter of the 2,959-property list weekly. At this scale it remains below the current 10,000 monthly Building Insights free-usage cap, but Google still requires a billing account and pricing can change.
+
+Never paste the Google Solar key into index.html or commit it to GitHub.
