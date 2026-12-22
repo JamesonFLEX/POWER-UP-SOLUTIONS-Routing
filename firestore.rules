@@ -54,12 +54,17 @@ service cloud.firestore {
         && d.updatedBy == request.auth.token.email
         && d.updatedByName is string && d.updatedByName.size() <= 150;
     }
+    // CRM leads are private to the rep who created them. The owner sees and manages every rep's leads.
+    function myLead() { return resource.data.createdBy == request.auth.token.email; }
     match /crmLeads/{leadId} {
-      allow read: if team();
-      allow create: if team() && validLead() && request.resource.data.createdBy == request.auth.token.email;
-      allow update: if team() && validLead()
+      allow read: if owner() || (team() && myLead());
+      allow create: if team() && validLead()
+        && request.resource.data.createdBy == request.auth.token.email
+        && (owner() || request.resource.data.assignedTo == request.auth.token.email);
+      allow update: if validLead()
         && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (owner() || (team() && myLead() && request.resource.data.assignedTo == resource.data.assignedTo));
       allow delete: if owner();
     }
     match /allowedEmails/{email} {

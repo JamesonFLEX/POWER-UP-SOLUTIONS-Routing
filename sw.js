@@ -1,5 +1,5 @@
 // Bump VERSION together with APP_VERSION in index.html and version.json on every release.
-const VERSION='19.3';
+const VERSION='19.4';
 const CACHE='power-up-routing-v'+VERSION;
 const CORE=['./','./index.html?v=18','./manifest.webmanifest','./logo-192.webp','./crm-art.js','./crm.js','./crm.css','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./solar-insights.json','./lincoln-routing.js','./privacy.html','./terms.html'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.all(CORE.map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok&&cache.put(u,r)).catch(()=>{})))).then(()=>self.skipWaiting())));

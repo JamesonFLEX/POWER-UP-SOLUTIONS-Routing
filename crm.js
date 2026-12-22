@@ -29,6 +29,7 @@
 
   function create(deps) {
     const { db, collection, doc, setDoc, deleteDoc, onSnapshot, serverTimestamp, owner, getUser, onChange } = deps;
+    const fsQuery = deps.query, fsWhere = deps.where;
     const track = (name, params) => { try { deps.track && deps.track(name, params); } catch (e) { /* analytics never blocks work */ } };
     const A = globalThis.PowerUpCRMArt || NOART;
     const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -41,7 +42,10 @@
     function start() {
       stop();
       state = 'loading';
-      unsub = onSnapshot(collection(db, 'crmLeads'), snap => {
+      // Each rep sees only the leads they created. The owner sees every rep's leads. Firebase rules enforce the same split.
+      const me = getUser()?.email || '';
+      const source = isOwner() || !fsQuery || !fsWhere ? collection(db, 'crmLeads') : fsQuery(collection(db, 'crmLeads'), fsWhere('createdBy', '==', me));
+      unsub = onSnapshot(source, snap => {
         leads = new Map();
         snap.forEach(d => leads.set(d.id, { id: d.id, ...d.data() }));
         index(); state = 'ready'; editing ? refresh() : paint(); onChange && onChange();
@@ -96,7 +100,7 @@
       paint();
     }
     function blank(extra) {
-      return { id: null, name: '', phone: '', email: '', address: '', city: '', zip: '', recordKey: '', market: '', stage: 'New lead', projectStage: '', systemKw: null, value: null, source: 'Door knock', nextFollowUp: '', assignedTo: (getUser()?.email || '').toLowerCase(), notes: [], soldAt: null, ...extra };
+      return { id: null, name: '', phone: '', email: '', address: '', city: '', zip: '', recordKey: '', market: '', stage: 'New lead', projectStage: '', systemKw: null, value: null, source: 'Door knock', nextFollowUp: '', assignedTo: getUser()?.email || '', notes: [], soldAt: null, ...extra };
     }
 
     function list() {
@@ -164,7 +168,7 @@
           <label>Deal value ($)<input name="value" inputmode="decimal" class="crm-num" value="${l.value == null ? '' : h(l.value)}"></label>
           <label>System size (kW)<input name="systemKw" inputmode="decimal" class="crm-num" value="${l.systemKw == null ? '' : h(l.systemKw)}"></label>
           ${l.stage === 'Sold' ? `<label class="crm-wide">Project step<select name="projectStage">${opt(STEPS, l.projectStage || 'Contract')}</select></label>` : ''}
-          <label class="crm-wide">Assigned rep (Google email)<input name="assignedTo" type="email" maxlength="160" value="${h(l.assignedTo)}"></label>
+          ${isOwner() ? `<label class="crm-wide">Assigned rep (Google email)<input name="assignedTo" type="email" maxlength="160" value="${h(l.assignedTo)}"></label>` : ''}
         </div>
         <div class="crm-acts" role="group" aria-label="Log an activity">${ACTIVITIES.map(([t]) => `<button type="button" class="crm-btn crm-btn-ghost" data-act="activity" data-text="${h(t)}">${h(t)}</button>`).join('')}</div>
         <label class="crm-wide">Add a note<textarea name="note" maxlength="2000" placeholder="What did the homeowner say? Bill amount, timing, objections…"></textarea></label>
@@ -185,7 +189,7 @@
         <nav class="crm-tabs" aria-label="CRM views">${TABS.map(([k, l, a]) => `<button type="button" class="crm-tab crm-tilt ${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-pressed="${tab === k}">${A.art(a, 'crm-art-tab')}<span class="crm-tab-label">${l}</span></button>`).join('')}</nav></div>
         ${late ? `<p class="crm-alert">${A.art('due-late', 'crm-art-sm')}<span><b class="crm-num">${late}</b> follow-up${late === 1 ? ' is' : 's are'} overdue. Call ${late === 1 ? 'that homeowner' : 'those homeowners'} today.</span></p>` : ''}
         <div class="crm-body${enter && !reduced() ? ' crm-enter' : ''}" aria-live="polite">${body()}</div>
-        <p class="crm-foot crm-num">${total} lead${total === 1 ? '' : 's'} • Only approved team members can see this list.</p>
+        <p class="crm-foot crm-num">${total} lead${total === 1 ? '' : 's'} • ${isOwner() ? 'As the owner you see every rep\'s leads.' : 'Only you can see your leads.'}</p>
         ${editing ? form(editing) : ''}`;
       const b = root.querySelector('.crm-enter');
       if (b) setTimeout(() => b.classList.remove('crm-enter'), 900);
@@ -243,7 +247,8 @@
         projectStage: l.stage === 'Sold' ? (STEPS.includes(l.projectStage) ? l.projectStage : 'Contract') : '',
         systemKw: num(l.systemKw), value: num(l.value), source: SOURCES.includes(l.source) ? l.source : 'Other',
         nextFollowUp: /^\d{4}-\d{2}-\d{2}$/.test(l.nextFollowUp || '') ? l.nextFollowUp : '',
-        assignedTo: clip(l.assignedTo, 160).toLowerCase(),
+        // Only the owner can hand a lead to another rep; a rep's leads stay assigned to them.
+        assignedTo: isOwner() ? clip(l.assignedTo, 160).toLowerCase() : (l.id ? (l.assignedTo || '') : user.email),
         notes: (l.notes || []).slice(-300).map(n => ({ text: clip(n.text, 2000), by: clip(n.by, 160), at: +n.at || 0 })),
         soldAt: l.stage === 'Sold' ? (l.soldAt || Date.now()) : null,
         createdBy: l.createdBy || user.email, createdAt: l.createdAt || serverTimestamp(),
