@@ -17,3 +17,12 @@ assert.match(crm.stopButton({address:"3 O'Brien Ct",record_key:"rocklin|3 o'brie
   const lead=crm.leadFor('rocklin|1 test way');assert.equal(lead.stage,'Proposal sent');
   console.log('CRM logic PASS: live lead lookup, route card buttons, escaping, rule field list ('+allowed.length+' fields).');
 })().catch(e=>{console.error(e);process.exitCode=1});
+// VaultCRM CSV: header names VaultCRM's import matches, one row per lead, formula cells neutralised
+{
+  const csv=ctx.PowerUpCRM.leadsToCSV([{id:'x',name:'Pat',address:'1 Test Way',stage:'Sold',soldAt:Date.parse('2026-12-20T12:00:00'),projectStage:'PTO',source:'Online',value:15000,notes:[]},{id:'y',name:'=cmd',stage:'New lead',notes:[]}]);
+  const lines=csv.replace(/^\ufeff/,'').trim().split('\r\n');
+  assert.equal(lines[0],ctx.PowerUpCRM.CSV_HEADERS.join(','));
+  assert.match(lines[1],/^Pat — 1 Test Way,Sold,15000,,Pat,Pat,,Website,,PTO,2026-12-20,/);
+  assert.match(lines[2],/^'=cmd,/);
+  console.log('CRM CSV PASS: VaultCRM headers, sold date and project step, source mapping, formula guard.');
+}

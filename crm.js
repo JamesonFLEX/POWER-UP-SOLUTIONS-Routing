@@ -19,6 +19,30 @@
   const STAGE_ART = { 'New lead': 'stage-new', 'Follow-up': 'stage-follow', 'Appointment set': 'stage-appt', 'Proposal sent': 'stage-proposal', Sold: 'stage-sold', Lost: 'stage-lost' };
   const PHASE_ART = ['phase-contract', 'phase-precon', 'phase-install', 'phase-close'];
   const NOART = { art: () => '', icon: () => '', sprite: '', hero: '' };
+  // VaultCRM import: one row per deal for its Sales pipeline table. Header names match VaultCRM's field names,
+  // so its Import CSV screen matches them automatically. Sources map onto VaultCRM's own pick list.
+  const VAULT_SOURCE = { 'Door knock': 'Door knock', Referral: 'Referral', Call: 'Cold call', Event: 'Event', Online: 'Website', Other: 'Other' };
+  const CSV_HEADERS = ['Deal name', 'Stage', 'Contract value', 'System size (kW)', 'Homeowner', 'Contact', 'Rep', 'Source', 'Follow up', 'Next step', 'Close date', 'Notes', 'Phone', 'Email', 'Address', 'City', 'ZIP', 'Lead ID'];
+  const isoDay = ms => { if (!ms) return ''; const d = new Date(+ms); return isNaN(d) ? '' : d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  function csvCell(v) {
+    let x = v == null ? '' : String(v);
+    if (/^[=@\t\r]/.test(x) || /^[+-][^0-9 (]/.test(x)) x = "'" + x; // keep spreadsheet apps from running a cell as a formula
+    return /[",\n\r]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x;
+  }
+  function leadsToCSV(rows) {
+    const lines = [CSV_HEADERS.map(csvCell).join(',')];
+    for (const l of rows) {
+      const name = l.name || '', addr = l.address || '';
+      const notes = [addr && `Address: ${[addr, l.city, l.zip].filter(Boolean).join(', ')}`, l.phone && `Phone: ${l.phone}`, l.email && `Email: ${l.email}`]
+        .concat((l.notes || []).map(n => `${isoDay(n.at)}${n.by ? ' ' + n.by : ''}: ${n.text}`)).filter(Boolean).join('\n');
+      lines.push([
+        name && addr ? `${name} — ${addr}` : (name || addr || 'Lead'), l.stage || 'New lead', l.value ?? '', l.systemKw ?? '', name, name,
+        l.assignedTo || l.createdBy || '', VAULT_SOURCE[l.source] || 'Other', l.nextFollowUp || '', l.stage === 'Sold' ? (l.projectStage || 'Contract') : '',
+        l.stage === 'Sold' ? isoDay(l.soldAt) : '', notes, l.phone || '', l.email || '', addr, l.city || '', l.zip || '', l.id || ''
+      ].map(csvCell).join(','));
+    }
+    return '\ufeff' + lines.join('\r\n') + '\r\n';
+  }
   const h = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const money = n => n == null || n === '' || isNaN(+n) ? '' : new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(+n);
   const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
@@ -189,6 +213,7 @@
         <nav class="crm-tabs" aria-label="CRM views">${TABS.map(([k, l, a]) => `<button type="button" class="crm-tab crm-tilt ${tab === k ? 'on' : ''}" data-act="tab" data-tab="${k}" aria-pressed="${tab === k}">${A.art(a, 'crm-art-tab')}<span class="crm-tab-label">${l}</span></button>`).join('')}</nav></div>
         ${late ? `<p class="crm-alert">${A.art('due-late', 'crm-art-sm')}<span><b class="crm-num">${late}</b> follow-up${late === 1 ? ' is' : 's are'} overdue. Call ${late === 1 ? 'that homeowner' : 'those homeowners'} today.</span></p>` : ''}
         <div class="crm-body${enter && !reduced() ? ' crm-enter' : ''}" aria-live="polite">${body()}</div>
+        ${state === 'ready' ? `<div class="crm-export"><button type="button" class="crm-btn crm-btn-ghost crm-export-btn" data-act="export">${A.icon('download')}Download CSV for VaultCRM</button><p class="crm-export-note">${isOwner() ? 'Includes every rep\'s leads.' : 'Includes only your leads.'} Import it in VaultCRM under Sales pipeline.</p></div>` : ''}
         <p class="crm-foot crm-num">${total} lead${total === 1 ? '' : 's'} • ${isOwner() ? 'As the owner you see every rep\'s leads.' : 'Only you can see your leads.'}</p>
         ${editing ? form(editing) : ''}`;
       const b = root.querySelector('.crm-enter');
@@ -238,6 +263,17 @@
     }
 
     // ---------- actions ----------
+    function exportCSV() {
+      const rows = [...leads.values()].sort((a, b) => String(a.name || a.address).localeCompare(String(b.name || b.address)));
+      const csv = leadsToCSV(rows), name = `power-up-crm-${today()}.csv`;
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' }), url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = name; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      track('crm_export', { rows: rows.length });
+      const s = root?.querySelector('.crm-export-note'); if (s) s.textContent = `Downloaded ${rows.length} lead${rows.length === 1 ? '' : 's'}. On your computer, open VaultCRM, go to Sales pipeline and tap Import CSV.`;
+      return csv;
+    }
     function shape(l, user) {
       return {
         name: clip(l.name, 120), phone: clip(l.phone, 40), email: clip(l.email, 160).toLowerCase(),
@@ -311,6 +347,7 @@
       const el = ev.target.closest('[data-act]'); if (!el || !root.contains(el)) return;
       const act = el.dataset.act, id = el.dataset.id;
       if (act === 'close') return close();
+      if (act === 'export') { if (leads.size) exportCSV(); else { const s = root.querySelector('.crm-export-note'); if (s) s.textContent = 'Add a lead first, then download.'; } return; }
       if (act === 'tab') { tab = el.dataset.tab; enter = true; paint(); enter = false; return; }
       if (act === 'new') { editing = blank(); return paint(); }
       if (act === 'edit') { const l = leads.get(id); if (l) { editing = { ...l }; paint(); } return; }
@@ -335,7 +372,7 @@
     }
     if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('keydown', e => { if (e.key === 'Escape' && root) { if (editing) { editing = null; paint(); } else close(); } });
 
-    return { start, stop, open, close, openForStop, leadFor, stopButton, get state() { return state; }, get size() { return leads.size; } };
+    return { start, stop, open, close, openForStop, leadFor, stopButton, toCSV: () => leadsToCSV([...leads.values()]), get state() { return state; }, get size() { return leads.size; } };
   }
-  globalThis.PowerUpCRM = { create, STAGES, STEPS };
+  globalThis.PowerUpCRM = { create, STAGES, STEPS, leadsToCSV, CSV_HEADERS };
 })();

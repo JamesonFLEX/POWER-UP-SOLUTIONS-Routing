@@ -33,7 +33,8 @@
     left: '<path d="m14.5 5.5-6.5 6.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
     right: '<path d="m9.5 5.5 6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
     search: '<circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="m15 15 5 5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
-    close: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
+    close: '<path d="m6.5 6.5 11 11M17.5 6.5l-11 11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>',
+    download: '<path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M5 19.5h14" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>'
   };
   const defs = '<defs><clipPath id="crmClip"><rect width="48" height="48" rx="13"/></clipPath>'
     + '<linearGradient id="crmTile" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#00b5f0"/><stop offset=".3" stop-color="#079ced"/><stop offset=".62" stop-color="#1072ee"/><stop offset="1" stop-color="#155eef"/></linearGradient>'

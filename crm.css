@@ -79,6 +79,9 @@ body.crm-open{overflow:hidden}
 .crm-btn-primary{background:linear-gradient(135deg,#00b5f0 0%,#0a8fec 40%,#155eef 100%)}
 .crm-btn-ghost{background:#fff;color:#155eef;border:1px solid #b9cdfb;box-shadow:0 4px 10px rgba(21,94,239,.1)}
 .crm-btn-danger{background:#fff;color:#b42318;border:1px solid #f4b8b2;box-shadow:0 4px 10px rgba(180,35,24,.12)}
+.crm-export{max-width:780px;margin:4px auto 0;padding:0 16px}
+.crm-export-btn{width:100%;min-height:48px}
+.crm-export-note{margin:8px 2px 0;font-size:13px;font-weight:500;color:#475467}
 .crm-foot{max-width:780px;margin:6px auto 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom));font-size:12px;font-weight:600;color:#475467}
 .crm :focus-visible{outline:3px solid #155eef;outline-offset:2px}
 
