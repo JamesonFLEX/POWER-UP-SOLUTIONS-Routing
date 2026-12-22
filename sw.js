@@ -1,7 +1,7 @@
 // Bump VERSION together with APP_VERSION in index.html and version.json on every release.
-const VERSION='18.5';
+const VERSION='19.2';
 const CACHE='power-up-routing-v'+VERSION;
-const CORE=['./','./index.html?v=18','./manifest.webmanifest','./logo-192.webp','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./solar-insights.json','./lincoln-routing.js','./privacy.html','./terms.html'];
+const CORE=['./','./index.html?v=18','./manifest.webmanifest','./logo-192.webp','./crm.js','./crm.css','./apple-touch-icon.png','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./solar-insights.json','./lincoln-routing.js','./privacy.html','./terms.html'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.all(CORE.map(u=>fetch(u,{cache:'no-store'}).then(r=>r.ok&&cache.put(u,r)).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
   for(const key of await caches.keys())if(key.startsWith('power-up-routing-')&&key!==CACHE)await caches.delete(key);

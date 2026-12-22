@@ -31,6 +31,37 @@ service cloud.firestore {
         && chunkId == request.resource.data.dataset + '_' + string(request.resource.data.index);
       allow delete: if owner();
     }
+    function validLead() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name','phone','email','address','city','zip','recordKey','market','stage','projectStage','systemKw','value','source','nextFollowUp','assignedTo','notes','soldAt','createdBy','createdAt','updatedBy','updatedByName','updatedAt'])
+        && d.name is string && d.name.size() <= 120
+        && d.phone is string && d.phone.size() <= 40
+        && d.email is string && d.email.size() <= 160
+        && d.address is string && d.address.size() <= 250
+        && d.city is string && d.city.size() <= 80
+        && d.zip is string && d.zip.size() <= 12
+        && d.recordKey is string && d.recordKey.size() <= 250
+        && d.market in ['rocklin','stockton','lincoln','']
+        && d.stage in ['New lead','Follow-up','Appointment set','Proposal sent','Sold','Lost']
+        && d.projectStage is string && d.projectStage.size() <= 80
+        && (d.systemKw == null || d.systemKw is number)
+        && (d.value == null || d.value is number)
+        && d.source is string && d.source.size() <= 60
+        && d.nextFollowUp is string && d.nextFollowUp.size() <= 10
+        && d.assignedTo is string && d.assignedTo.size() <= 160
+        && d.notes is list && d.notes.size() <= 300
+        && (d.soldAt == null || d.soldAt is number)
+        && d.updatedBy == request.auth.token.email
+        && d.updatedByName is string && d.updatedByName.size() <= 150;
+    }
+    match /crmLeads/{leadId} {
+      allow read: if team();
+      allow create: if team() && validLead() && request.resource.data.createdBy == request.auth.token.email;
+      allow update: if team() && validLead()
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if owner();
+    }
     match /allowedEmails/{email} {
       allow read: if owner();
       allow create, update: if owner()
